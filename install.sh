@@ -3,14 +3,23 @@
 # FlowOS — Setup Script
 # Configura la versión Claude Code o GitHub Copilot según tu elección
 
-set -e
+# NO usar set -e — manejamos cada error individualmente para dar feedback claro
 
 BOLD='\033[1m'
 CYAN='\033[0;36m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
-NC='\033[0m' # No Color
+NC='\033[0m'
+
+# ─── helpers ──────────────────────────────────────────────────────────────────
+
+ok()   { echo -e "  ${GREEN}✓${NC} $*"; }
+warn() { echo -e "  ${YELLOW}⚠${NC}  $*"; }
+err()  { echo -e "  ${RED}✗${NC} $*"; }
+info() { echo -e "  ${CYAN}→${NC} $*"; }
+
+# ─── banner ───────────────────────────────────────────────────────────────────
 
 echo ""
 echo -e "${BOLD}╔══════════════════════════════════════╗${NC}"
@@ -21,91 +30,161 @@ echo ""
 echo "FlowOS funciona en dos versiones. Elige la que mejor se adapta a ti:"
 echo ""
 echo -e "  ${CYAN}[1] Claude Code${NC}"
-echo -e "      Agentes autónomos que ejecutan comandos reales."
-echo -e "      Requiere: cuenta Anthropic (Pro/Max \$20-100/mes o API key pago por uso)"
-echo -e "      Bonus: \$5 crédito gratis en console.anthropic.com para empezar"
+echo "      Agentes autónomos que ejecutan comandos reales."
+echo "      Requiere: cuenta Anthropic — \$5 crédito gratis en console.anthropic.com"
 echo ""
 echo -e "  ${CYAN}[2] GitHub Copilot${NC}"
-echo -e "      Agentes en VS Code con Copilot Chat."
-echo -e "      Requiere: GitHub Copilot (plan Free incluye 50 chats/mes)"
-echo -e "      Más accesible para empezar sin costo"
+echo "      Agentes en VS Code con Copilot Chat."
+echo "      Requiere: GitHub Copilot Free (50 chats/mes gratis)"
 echo ""
 echo -e "  ${CYAN}[3] Ambas${NC}"
-echo -e "      Instalar las dos (el repo ya las tiene, solo configuras las herramientas)"
+echo "      El repo ya tiene los archivos de las dos versiones."
 echo ""
 
-read -p "Tu elección [1/2/3]: " choice
+read -rp "Tu elección [1/2/3]: " choice
 echo ""
+
+# ─── setup_claude ─────────────────────────────────────────────────────────────
 
 setup_claude() {
-  echo -e "${BOLD}→ Configurando versión Claude Code...${NC}"
+  echo -e "${BOLD}── Claude Code ──────────────────────────${NC}"
   echo ""
+  local ok_to_proceed=true
 
-  # Verificar Node.js
-  if ! command -v node &> /dev/null; then
-    echo -e "${RED}✗ Node.js no encontrado.${NC}"
-    echo "  Instala Node.js desde: https://nodejs.org (versión 18 o superior)"
-    exit 1
-  fi
-  echo -e "${GREEN}✓ Node.js $(node --version)${NC}"
-
-  # Instalar Claude Code si no está
-  if ! command -v claude &> /dev/null; then
-    echo -e "${YELLOW}→ Instalando Claude Code CLI...${NC}"
-    npm install -g @anthropic-ai/claude-code
-    echo -e "${GREEN}✓ Claude Code instalado${NC}"
+  # 1. Verificar Node.js existe
+  if ! command -v node &>/dev/null; then
+    err "Node.js no encontrado."
+    echo "     Instala Node.js 18+ desde: https://nodejs.org"
+    echo "     Luego vuelve a ejecutar: ./install.sh"
+    ok_to_proceed=false
   else
-    echo -e "${GREEN}✓ Claude Code $(claude --version) ya instalado${NC}"
+    # 2. Verificar versión >= 18
+    local node_major
+    node_major=$(node --version | sed 's/v//' | cut -d. -f1)
+    if [ "$node_major" -lt 18 ]; then
+      err "Node.js $(node --version) — se requiere v18 o superior."
+      echo "     Actualiza desde: https://nodejs.org"
+      ok_to_proceed=false
+    else
+      ok "Node.js $(node --version)"
+    fi
   fi
 
-  # Instalar skills externas
-  echo ""
-  echo -e "${YELLOW}→ Instalando skills externas (siempre la última versión)...${NC}"
-  npx skills add discovery-interview 2>/dev/null && echo -e "${GREEN}  ✓ discovery-interview${NC}" || echo -e "${YELLOW}  ⚠ discovery-interview — instalar manualmente: npx skills add discovery-interview${NC}"
-  npx skills add fact-check 2>/dev/null && echo -e "${GREEN}  ✓ fact-check${NC}" || echo -e "${YELLOW}  ⚠ fact-check — instalar manualmente: npx skills add fact-check${NC}"
-  npx skills add token-efficiency 2>/dev/null && echo -e "${GREEN}  ✓ token-efficiency${NC}" || echo -e "${YELLOW}  ⚠ token-efficiency — instalar manualmente: npx skills add token-efficiency${NC}"
-  npx skills add automation-workflows 2>/dev/null && echo -e "${GREEN}  ✓ automation-workflows${NC}" || echo -e "${YELLOW}  ⚠ automation-workflows — instalar manualmente: npx skills add automation-workflows${NC}"
+  # Si Node no cumple, salir de esta función (no del script completo)
+  if [ "$ok_to_proceed" = false ]; then
+    echo ""
+    warn "Claude Code no pudo configurarse. Corrige lo anterior e intenta de nuevo."
+    return 1
+  fi
 
+  # 3. Verificar npx
+  if ! command -v npx &>/dev/null; then
+    err "npx no encontrado (debería venir con Node.js)."
+    warn "Intenta: npm install -g npx"
+    return 1
+  fi
+  ok "npx disponible"
+
+  # 4. Instalar Claude Code
+  if command -v claude &>/dev/null; then
+    ok "Claude Code $(claude --version 2>/dev/null | head -1) ya instalado"
+  else
+    info "Instalando Claude Code CLI..."
+    if npm install -g @anthropic-ai/claude-code; then
+      ok "Claude Code instalado"
+    else
+      err "No se pudo instalar Claude Code."
+      echo ""
+      echo "     Posibles causas:"
+      echo "     • Permisos insuficientes → intenta con sudo:"
+      echo "       sudo npm install -g @anthropic-ai/claude-code"
+      echo "     • Sin conexión a internet"
+      echo ""
+      return 1
+    fi
+  fi
+
+  # 5. Instrucciones de autenticación
   echo ""
-  echo -e "${GREEN}${BOLD}✓ FlowOS (Claude Code) listo.${NC}"
+  echo -e "${GREEN}${BOLD}  FlowOS (Claude Code) configurado.${NC}"
   echo ""
-  echo "  Próximo paso:"
-  echo -e "  ${CYAN}1. Autenticarte:${NC} abre una nueva sesión con: claude"
-  echo -e "     → Si tienes cuenta Anthropic (Pro/Max): elige 'Login with Anthropic'"
-  echo -e "     → Si prefieres API key: console.anthropic.com → API Keys → Create key"
-  echo -e "       luego: export ANTHROPIC_API_KEY=sk-... (agrégalo a tu ~/.zshrc)"
+  echo -e "  ${BOLD}Siguiente paso — autenticarte (una sola vez):${NC}"
   echo ""
-  echo -e "  ${CYAN}2. Usar FlowOS:${NC} escribe cualquier proceso que quieras optimizar y FlowOS"
-  echo -e "     orquestará el pipeline completo automáticamente."
+  echo "     Opción A — Cuenta Anthropic (Pro/Max):"
+  echo "       cd $(pwd)"
+  echo "       claude"
+  echo "       → elige 'Login with Anthropic'"
+  echo ""
+  echo "     Opción B — API key (pago por uso, más barato):"
+  echo "       1. Ve a: https://console.anthropic.com/settings/keys"
+  echo "       2. Click 'Create key' → copia el valor"
+  echo "       3. En tu terminal:"
+  echo "          export ANTHROPIC_API_KEY=sk-ant-..."
+  echo "          echo 'export ANTHROPIC_API_KEY=sk-ant-...' >> ~/.zshrc"
+  echo "       4. Luego: claude"
+  echo ""
+  echo "     Sin cuenta → \$5 gratis al registrarte en console.anthropic.com"
+  echo ""
+  echo "     Las skills externas se instalan automáticamente la primera"
+  echo "     vez que abras FlowOS — el CLAUDE.md lo maneja solo."
 }
+
+# ─── setup_copilot ────────────────────────────────────────────────────────────
 
 setup_copilot() {
-  echo -e "${BOLD}→ Configurando versión GitHub Copilot...${NC}"
+  echo -e "${BOLD}── GitHub Copilot ───────────────────────${NC}"
   echo ""
-  echo "Los archivos de la versión Copilot ya están en .github/"
+
+  # Verificar que los archivos .github/ están presentes
+  if [ ! -f ".github/copilot-instructions.md" ]; then
+    err "Archivos de Copilot no encontrados."
+    echo "     Asegúrate de estar en la raíz del repo FlowOS."
+    echo "     Carpeta actual: $(pwd)"
+    return 1
+  fi
+  ok "Archivos de Copilot presentes en .github/"
+
+  # Verificar VS Code CLI (opcional — solo para abrirlo automáticamente)
   echo ""
-  echo "  Pasos para activarla en VS Code:"
+  if command -v code &>/dev/null; then
+    ok "VS Code CLI detectado"
+    info "Abriendo FlowOS en VS Code..."
+    code . &
+    echo ""
+  else
+    info "Abre esta carpeta en VS Code manualmente:"
+    echo "     File → Open Folder → selecciona: $(pwd)"
+    echo ""
+    echo "     (Para habilitar el comando 'code .' en terminal:"
+    echo "      VS Code → ⌘⇧P → 'Shell Command: Install code command')"
+    echo ""
+  fi
+
+  echo "  Pasos dentro de VS Code:"
   echo ""
-  echo -e "  ${CYAN}1. Abrir esta carpeta en VS Code:${NC}"
-  echo -e "     code ."
+  echo "  1. Extensions (⇧⌘X) → buscar 'GitHub Copilot'"
+  echo "     → Instala: GitHub Copilot + GitHub Copilot Chat"
+  echo "     → Plan Free: https://github.com/features/copilot"
   echo ""
-  echo -e "  ${CYAN}2. Instalar la extensión GitHub Copilot:${NC}"
-  echo -e "     → Ve a Extensions (⇧⌘X)"
-  echo -e "     → Busca 'GitHub Copilot'"
-  echo -e "     → Instala 'GitHub Copilot' y 'GitHub Copilot Chat'"
+  echo "  2. Inicia sesión con GitHub cuando la extensión lo pida"
   echo ""
-  echo -e "  ${CYAN}3. Activar agentes:${NC}"
-  echo -e "     → Abre Copilot Chat (⌃⌘I)"
-  echo -e "     → Escribe @Productivity Ecosystem Orchestrator"
-  echo -e "     → Describe tu proceso"
+  echo "  3. Abre Copilot Chat (⌃⌘I) y escribe:"
+  echo "     @Productivity Ecosystem Orchestrator"
+  echo "     [describe tu proceso]"
   echo ""
-  echo -e "  ${CYAN}Plan recomendado:${NC} GitHub Copilot Free (50 chats/mes gratis)"
-  echo -e "     → github.com/features/copilot"
-  echo ""
-  echo -e "${GREEN}${BOLD}✓ FlowOS (Copilot) listo para usar en VS Code.${NC}"
+  echo -e "  ${GREEN}${BOLD}FlowOS (Copilot) listo para usar en VS Code.${NC}"
 }
 
-case $choice in
+# ─── main ─────────────────────────────────────────────────────────────────────
+
+# Verificar que estamos en la raíz de FlowOS
+if [ ! -f "CLAUDE.md" ] && [ ! -f ".github/copilot-instructions.md" ]; then
+  err "Ejecuta este script desde la raíz del repo FlowOS."
+  echo "   cd /ruta/a/FlowOS && ./install.sh"
+  exit 1
+fi
+
+case "$choice" in
   1)
     setup_claude
     ;;
@@ -114,22 +193,28 @@ case $choice in
     ;;
   3)
     setup_claude
+    claude_result=$?
     echo ""
     echo "────────────────────────────────────────"
     echo ""
     setup_copilot
+    # Éxito global solo si al menos una versión funcionó
+    if [ $claude_result -ne 0 ]; then
+      echo ""
+      warn "Claude Code tuvo errores. Copilot sí quedó configurado."
+    fi
     ;;
   *)
-    echo -e "${RED}Opción no válida. Ejecuta ./install.sh de nuevo.${NC}"
+    err "Opción no válida: '$choice'"
+    echo "   Ejecuta ./install.sh de nuevo y elige 1, 2 o 3."
     exit 1
     ;;
 esac
 
 echo ""
 echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${GREEN}${BOLD}FlowOS instalado correctamente.${NC}"
+echo -e "${GREEN}${BOLD}  FlowOS — setup completado${NC}"
 echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo ""
-echo "Repositorio: github.com/[tu-usuario]/FlowOS"
-echo "Parte del universo ARISE — Built for people who think in systems."
+echo "  Parte del universo ARISE"
+echo "  Built for people who think in systems."
 echo ""
