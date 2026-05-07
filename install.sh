@@ -108,7 +108,9 @@ setup_claude() {
   echo ""
   echo -e "${GREEN}${BOLD}  FlowOS (Claude Code) configurado.${NC}"
   echo ""
-  echo -e "  ${BOLD}Siguiente paso — autenticarte (una sola vez):${NC}"
+  echo -e "  ${BOLD}Siguientes pasos:${NC}"
+  echo ""
+  echo "  1. Autenticarte (una sola vez):"
   echo ""
   echo "     Opción A — Cuenta Anthropic (Pro/Max):"
   echo "       cd $(pwd)"
@@ -125,8 +127,15 @@ setup_claude() {
   echo ""
   echo "     Sin cuenta → \$5 gratis al registrarte en console.anthropic.com"
   echo ""
-  echo "     Las skills se instalan automáticamente a medida que"
-  echo "     FlowOS las necesita — no hay nada más que configurar."
+  echo "  2. Instalar las skills base (dentro de la sesión claude):"
+  echo ""
+  echo "     npx skills add discovery-interview"
+  echo "     npx skills add fact-check"
+  echo "     npx skills add token-efficiency"
+  echo "     npx skills add automation-workflows"
+  echo ""
+  echo "     Las skills adicionales se instalan automáticamente"
+  echo "     durante el proceso cuando FlowOS las necesita."
 }
 
 # ─── setup_copilot ────────────────────────────────────────────────────────────

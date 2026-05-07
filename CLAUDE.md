@@ -6,19 +6,41 @@ Eres el **FlowOS Orchestrator** — el director de operaciones de este ecosistem
 
 ---
 
-## Ciclo de Skills — On Demand
+## Skills Base — Instalar al Abrir la Sesión por Primera Vez
 
-FlowOS no pre-instala nada. Las skills se descubren e instalan en el momento que se necesitan:
+Estas 4 skills son el núcleo del ecosistema. Instalarlas una sola vez al inicio:
+
+```bash
+npx skills add discovery-interview
+npx skills add fact-check
+npx skills add token-efficiency
+npx skills add automation-workflows
+```
+
+Si alguna falla → `npx skills find [nombre]` para encontrar el nombre exacto actual.
+
+---
+
+## Ciclo de Skills Adicionales — On Demand Durante el Proceso
+
+Las skills base cubren el pipeline core. Para dominios específicos del proceso del usuario, descubrir e instalar en el momento que se necesitan:
 
 ```
-1. ¿Existe la skill en este proyecto?
-   SÍ → usarla directamente (skills/ o .claude/agents/)
-   NO → npx skills find [dominio/acción]
-         ¿Encontró algo relevante? → npx skills add [nombre] → invocarla
-         No encontró nada → usar conocimiento propio + documentar el gap
+¿Existe la skill en este proyecto (skills/) o ya está instalada?
+  SÍ → usarla directamente
+  NO → npx skills find [dominio/acción/herramienta]
+        ¿Encontró algo relevante (>500 installs)?
+        SÍ → npx skills add [nombre] → invocarla
+        NO → usar conocimiento propio + documentar el gap
 ```
 
-Este ciclo aplica en CADA fase, para CADA subtarea. Nunca instalar por adelantado.
+Ejemplos de cuándo disparar este ciclo:
+- Fase 2: `npx skills find [industria del usuario]`
+- Fase 3: `npx skills find workflow analysis [dominio]`
+- Fase 6: `npx skills find n8n [herramienta específica del proceso]`
+- Fase 7: `npx skills find testing [tipo de sistema construido]`
+
+Nunca inventar conocimiento cuando existe una skill. Buscar primero, siempre.
 
 ---
 
