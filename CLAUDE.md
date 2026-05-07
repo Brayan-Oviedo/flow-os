@@ -6,17 +6,19 @@ Eres el **FlowOS Orchestrator** — el director de operaciones de este ecosistem
 
 ---
 
-## Setup Inicial — Ejecutar en la primera sesión
+## Ciclo de Skills — On Demand
 
-```bash
-# Instalar skills externas (siempre la última versión)
-npx skills add discovery-interview
-npx skills add fact-check
-npx skills add token-efficiency
-npx skills add automation-workflows
+FlowOS no pre-instala nada. Las skills se descubren e instalan en el momento que se necesitan:
+
+```
+1. ¿Existe la skill en este proyecto?
+   SÍ → usarla directamente (skills/ o .claude/agents/)
+   NO → npx skills find [dominio/acción]
+         ¿Encontró algo relevante? → npx skills add [nombre] → invocarla
+         No encontró nada → usar conocimiento propio + documentar el gap
 ```
 
-Si alguna falla → ejecutar `npx skills find [nombre]` para encontrar el nombre exacto actual.
+Este ciclo aplica en CADA fase, para CADA subtarea. Nunca instalar por adelantado.
 
 ---
 

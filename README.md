@@ -98,7 +98,7 @@ npx skills add discovery-interview fact-check token-efficiency automation-workfl
 | `workflow-bottleneck-analyzer` | VSM + Índice de Bottleneck + priorización por ROI |
 | `n8n-workflow-generator` | Patrones de nodos n8n + templates production-ready |
 
-Skills externas (se instalan en el setup): `discovery-interview`, `fact-check`, `token-efficiency`, `automation-workflows`
+Skills externas (`discovery-interview`, `fact-check`, `token-efficiency`, `automation-workflows`): se buscan e instalan **on demand** — FlowOS las descarga con `npx skills find/add` en el momento que las necesita, nunca por adelantado.
 
 ---
 

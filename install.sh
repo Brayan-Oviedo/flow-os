@@ -125,8 +125,8 @@ setup_claude() {
   echo ""
   echo "     Sin cuenta → \$5 gratis al registrarte en console.anthropic.com"
   echo ""
-  echo "     Las skills externas se instalan automáticamente la primera"
-  echo "     vez que abras FlowOS — el CLAUDE.md lo maneja solo."
+  echo "     Las skills se instalan automáticamente a medida que"
+  echo "     FlowOS las necesita — no hay nada más que configurar."
 }
 
 # ─── setup_copilot ────────────────────────────────────────────────────────────
